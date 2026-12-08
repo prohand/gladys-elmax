@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="534" viewBox="0 0 800 534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f2a36"/>
+      <stop offset="1" stop-color="#0f161e"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e4312b"/>
+      <stop offset="1" stop-color="#a8181a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="534" fill="url(#bg)"/>
+
+  <!-- Soft rings evoking a detection range -->
+  <g fill="none" stroke="#ffffff" stroke-opacity="0.06" stroke-width="2">
+    <circle cx="230" cy="267" r="150"/>
+    <circle cx="230" cy="267" r="200"/>
+    <circle cx="230" cy="267" r="250"/>
+  </g>
+
+  <!-- Alarm keypad -->
+  <rect x="120" y="117" width="220" height="300" rx="26" fill="#2b3946" stroke="#3d4f60" stroke-width="4"/>
+  <rect x="146" y="143" width="168" height="54" rx="10" fill="#0f161e"/>
+  <circle cx="170" cy="170" r="8" fill="#3ccf6e"/>
+  <rect x="188" y="164" width="104" height="12" rx="6" fill="#3d4f60"/>
+  <g fill="#3d4f60">
+    <rect x="146" y="217" width="46" height="34" rx="8"/>
+    <rect x="207" y="217" width="46" height="34" rx="8"/>
+    <rect x="268" y="217" width="46" height="34" rx="8"/>
+    <rect x="146" y="263" width="46" height="34" rx="8"/>
+    <rect x="207" y="263" width="46" height="34" rx="8"/>
+    <rect x="268" y="263" width="46" height="34" rx="8"/>
+    <rect x="146" y="309" width="46" height="34" rx="8"/>
+    <rect x="207" y="309" width="46" height="34" rx="8"/>
+    <rect x="268" y="309" width="46" height="34" rx="8"/>
+    <rect x="207" y="355" width="46" height="34" rx="8"/>
+  </g>
+
+  <!-- Shield with a padlock, overlapping the keypad -->
+  <path d="M330 226 L392 250 L392 300 C392 344 364 372 330 386 C296 372 268 344 268 300 L268 250 Z"
+        fill="url(#shield)" stroke="#0f161e" stroke-width="6"/>
+  <path d="M312 300 L312 286 C312 274 320 266 330 266 C340 266 348 274 348 286 L348 300"
+        fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round"/>
+  <rect x="302" y="298" width="56" height="44" rx="8" fill="#ffffff"/>
+  <circle cx="330" cy="316" r="6" fill="#a8181a"/>
+  <rect x="327" y="318" width="6" height="14" rx="3" fill="#a8181a"/>
+
+  <!-- Name -->
+  <text x="450" y="270" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="96"
+        font-weight="bold" fill="#ffffff" letter-spacing="2">Elmax</text>
+  <rect x="454" y="296" width="90" height="8" rx="4" fill="#e4312b"/>
+  <text x="452" y="350" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="28"
+        fill="#c5d0da">Alarm panels</text>
+  <text x="452" y="388" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="22"
+        fill="#8394a5">for Gladys Assistant</text>
+</svg>

@@ -1,77 +1,129 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { createFakeElmax, cloudConfig, USER_CODE } from './helpers/fakeElmax.js';
+import { startIntegration } from './helpers/setup.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+const WIDGET = 'alarm_panel';
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+async function contentOf(gladys) {
+  const ack = await gladys.fake.widgetGet(WIDGET);
+  assert.equal(ack.success, true);
+  return ack.data.content;
+}
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
+test('the widget shows the areas, the open zones and the shortcuts, within the budget', async () => {
+  const elmax = createFakeElmax();
+  elmax.panel.areas[0].stato = 4;
+  const { gladys } = await startIntegration({ config: cloudConfig(), elmax });
+  const content = await contentOf(gladys);
+  assert.deepEqual(validateWidgetContent(content), []);
+  const status = content.components.find((component) => component.type === 'status');
+  assert.deepEqual(
+    status.items.map((item) => [item.label.en ?? item.label, item.value.en ?? item.value]),
+    [
+      ['Home', 'Armed (total)'],
+      ['Garage', 'Disarmed'],
+      ['Connection', 'Cloud'],
+    ],
+  );
+  const tiles = content.components.filter((component) => component.type === 'value');
+  assert.deepEqual(
+    tiles.map((tile) => tile.value.en ?? tile.value),
+    ['1/2', 1],
+  );
+  const buttons = content.components.filter((component) => component.type === 'button');
+  assert.deepEqual(
+    buttons.map((button) => button.action.key),
+    ['arm_all', 'disarm_all', 'run_scenario_0', 'run_scenario_1'],
+  );
 });
 
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
-  }
+test('the widget flags a triggered alarm and an area that cannot be armed', async () => {
+  const elmax = createFakeElmax();
+  elmax.panel.areas[0].stato = 4;
+  elmax.panel.areas[0].statoSessione = 3;
+  elmax.panel.areas[1].statoSessione = 1;
+  const { gladys } = await startIntegration({ config: cloudConfig(), elmax });
+  const content = await contentOf(gladys);
+  const status = content.components.find((component) => component.type === 'status');
+  assert.equal(status.items[0].color, 'danger');
+  assert.equal(status.items[1].color, 'warning');
 });
 
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
+test('the widget explains an unreachable panel', async () => {
+  const elmax = createFakeElmax();
+  elmax.cloudDown = true;
+  const { gladys } = await startIntegration({ config: cloudConfig(), elmax });
+  const content = await contentOf(gladys);
+  assert.deepEqual(validateWidgetContent(content), []);
+  assert.ok(
+    content.components.some(
+      (component) => component.type === 'text' && component.variant === 'body',
     ),
   );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
-  }
+  assert.ok(!content.components.some((component) => component.type === 'button'));
 });
 
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
-  }
+test('arm_all arms the disarmed areas only', async () => {
+  const elmax = createFakeElmax();
+  elmax.panel.areas[0].stato = 4;
+  const { gladys } = await startIntegration({ config: cloudConfig(), elmax });
+  const ack = await gladys.fake.widgetAction(WIDGET, 'arm_all');
+  assert.equal(ack.success, true);
+  assert.deepEqual(
+    elmax.commands.map((command) => [
+      command.endpointId.split('-').slice(1).join('-'),
+      command.command,
+    ]),
+    [['area-1', '4']],
+  );
+});
+
+test('disarm_all needs the code typed in the widget form', async () => {
+  const elmax = createFakeElmax();
+  elmax.panel.areas[0].stato = 4;
+  elmax.panel.areas[1].stato = 4;
+  const { gladys } = await startIntegration({ config: cloudConfig({ user_code: '' }), elmax });
+  const withoutCode = await gladys.fake.widgetAction(WIDGET, 'disarm_all');
+  assert.equal(withoutCode.success, false);
+  assert.equal(elmax.commands.length, 0);
+
+  const ack = await gladys.fake.widgetAction(
+    WIDGET,
+    'disarm_all',
+    {},
+    { values: { code: USER_CODE } },
+  );
+  assert.equal(ack.success, true);
+  assert.equal(ack.data.message.en, 'Disarming requested.');
+  assert.deepEqual(
+    elmax.commands.map((command) => command.body),
+    [{ code: USER_CODE }, { code: USER_CODE }],
+  );
+});
+
+test('a scenario button runs its scenario', async () => {
+  const { gladys, elmax } = await startIntegration({ config: cloudConfig() });
+  const content = await contentOf(gladys);
+  const away = content.components.find((component) => component.label === 'Away');
+  const ack = await gladys.fake.widgetAction(WIDGET, away.action.key, away.action.params);
+  assert.equal(ack.data.message.fr, 'Scénario Away lancé.');
+  assert.equal(elmax.commands.at(-1).command, 'on');
 });
 
 test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
-  );
+  const { gladys } = await startIntegration({ config: cloudConfig() });
+  const ack = await gladys.fake.widgetAction(WIDGET, 'self_destruct');
+  assert.equal(ack.success, false);
 });
 
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+test('the widget is nudged when a read changes it, not on every read', async () => {
+  const { gladys, elmax, timers } = await startIntegration({ config: cloudConfig() });
+  const nudges = gladys.fake.widgetRefreshes.length;
+  await timers.runAll();
+  assert.equal(gladys.fake.widgetRefreshes.length, nudges);
+  elmax.panel.zones[0].aperta = true;
+  await timers.runAll();
+  assert.equal(gladys.fake.widgetRefreshes.length, nudges + 1);
 });

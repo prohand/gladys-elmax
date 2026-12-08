@@ -13,5 +13,20 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the Elmax integration, created from the Gladys JavaScript template.
+- Elmax cloud connection (e-mail, password, panel PIN) and local API v2 connection to recent panels, with the panel certificate pinned on first use and a fallback between the two channels following "Prefer the local connection".
+- Devices: areas (arm / disarm switch, arm mode select with the partial modes, alarm triggered), zones (opening sensors), outputs (switches) and covers (open / close / stop, position).
+- Scene triggers: alarm triggered, area armed or disarmed, panel online or offline.
+- Scene actions: arm an area, disarm an area, run a scenario, read the panel.
+- "Elmax alarm" dashboard widget: areas state, open zones, connection, arm / disarm (code typed on the spot) and scenario shortcuts.
+- "Test the connection" and "Forget the panel certificate" buttons in the configuration.
+- Documentation in English, French, German and Spanish, and a cover image.
+
+### Changed
+
+- SDK `@gladysassistant/integration-sdk` checked at its latest version (0.16.1).
+
+### Removed
+
+- The template's demonstration devices, weather driver, scene and widget examples.
 
 [Unreleased]: https://github.com/prohand/gladys-elmax/commits/main
