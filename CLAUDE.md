@@ -17,7 +17,7 @@ its only runtime dependency. It started from the official JavaScript template.
 npm install
 npm test                                  # node --test, the built-in runner
 node --test test/devices.test.js          # one file
-node --test --test-name-pattern "plug"    # tests whose name matches
+node --test --test-name-pattern "area"    # tests whose name matches
 npm run lint                              # ESLint
 npm run format:check                      # Prettier, as the CI runs it
 npm run format                            # Prettier, fix in place
@@ -31,16 +31,25 @@ pushing.
 ## Architecture
 
 ```
-index.js                          SDK wiring only: handlers registered before connect()
+index.js                          entry point: SDK client, shutdown, connect()
+src/app.js                        SDK wiring (handlers registered before connect) + manifest actions
+src/controller.js                 refresh loop, publication to Gladys, commands (arm, disarm, scenarios)
+src/panel.js                      one Elmax panel: cloud / local channel choice and fallback
+src/elmax/client.js               Elmax cloud and local API v2 clients (login, status, commands)
+src/elmax/http.js                 node:https layer, pinned self-signed certificate of the local panel
+src/elmax/status.js               panel status normalization (areas, zones, outputs, covers, scenarios)
+src/elmax/constants.js            Elmax API codes (arm statuses, commands)
+src/certificateStore.js           pinned local certificates, under /data
 src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
+src/devices/<kind>.js             one panel element kind per file (area, zone, output, cover)
+src/sceneTriggers.js              scene triggers (manifest `scene_triggers`), computed between two reads
 src/scenes.js                     scene action handlers (manifest `scene_actions`)
 src/widgets.js                    dashboard widget handlers (manifest `widgets`)
+src/messages.js                   user-facing texts in en / fr / de / es
 src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
 gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+docs/en.md, fr.md, de.md, es.md   user documentation, re-hosted by Gladys (mandatory)
+test/                             node --test, against the SDK's fake Gladys and a fake Elmax API (test/helpers)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 

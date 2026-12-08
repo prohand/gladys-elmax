@@ -1,8 +1,8 @@
 # Elmax
 
-Centrales Elmax
+Control your Elmax alarm panels from [Gladys Assistant](https://gladysassistant.com): arm and disarm the areas, watch the zones, drive the outputs and covers, run the panel scenarios. Through the Elmax cloud, or locally with the panels that have the local API v2.
 
-_Intégration Elmax pour Gladys Assistant._
+_Pilotez vos centrales d'alarme Elmax depuis Gladys Assistant._
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
 

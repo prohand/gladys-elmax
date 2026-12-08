@@ -7,8 +7,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { DEVICE_BLUEPRINTS, SCENE_TRIGGER_KEYS } from '../src/devices/index.js';
+import { SCENE_TRIGGER_KEYS } from '../src/sceneTriggers.js';
 import { SCENE_ACTIONS } from '../src/scenes.js';
+import { MANIFEST_ACTIONS } from '../src/app.js';
 import { WIDGETS } from '../src/widgets.js';
 import { DEFAULT_CONFIG } from '../src/config.js';
 
@@ -28,9 +29,6 @@ const allFields = [
   ].flatMap((item) => item.fields ?? []),
   ...(manifest.widgets ?? []).flatMap((widget) => widget.settings ?? []),
 ];
-
-// Actions registered outside the blueprints (see index.js).
-const REGISTRY_LEVEL_ACTIONS = ['identify'];
 
 // Manifest fields older Gladys releases reject as unknown, with the first
 // release accepting them. The store validator refuses a manifest whose
@@ -57,14 +55,52 @@ function isAtLeast(version, required) {
   return true;
 }
 
-test('every manifest action has a registered handler', () => {
-  const handled = new Set([
-    ...DEVICE_BLUEPRINTS.flatMap((bp) => Object.keys(bp.actions ?? {})),
-    ...REGISTRY_LEVEL_ACTIONS,
-  ]);
-  for (const action of manifest.actions ?? []) {
-    assert.ok(handled.has(action.key), `manifest action "${action.key}" has no handler`);
+test('every manifest action has a registered handler, and vice versa', () => {
+  const declared = keysOf(manifest.actions);
+  for (const key of declared) {
+    assert.equal(
+      typeof MANIFEST_ACTIONS[key],
+      'function',
+      `manifest action "${key}" has no handler`,
+    );
   }
+  for (const key of Object.keys(MANIFEST_ACTIONS)) {
+    assert.ok(declared.includes(key), `handler "${key}" is not declared in actions`);
+  }
+});
+
+test('every multi-language text of the manifest exists in en, fr, de and es', () => {
+  const LANGUAGES = ['en', 'fr', 'de', 'es'];
+  const TEXT_KEYS = new Set(['label', 'description', 'placeholder']);
+  const missing = [];
+  const visit = (node, path) => {
+    if (Array.isArray(node)) {
+      node.forEach((child, index) => visit(child, `${path}[${index}]`));
+      return;
+    }
+    if (node === null || typeof node !== 'object') {
+      return;
+    }
+    for (const [key, value] of Object.entries(node)) {
+      if (TEXT_KEYS.has(key)) {
+        assert.equal(typeof value, 'object', `${path}.${key} must be a multi-language object`);
+        for (const language of LANGUAGES) {
+          if (typeof value[language] !== 'string' || value[language].trim() === '') {
+            missing.push(`${path}.${key}.${language}`);
+          }
+        }
+      } else {
+        visit(value, `${path}.${key}`);
+      }
+    }
+  };
+  visit(manifest, 'manifest');
+  assert.deepEqual(missing, []);
+});
+
+test('the manifest declares both transports, so the code reads GLADYS_PREFER_LOCAL', () => {
+  assert.deepEqual([...manifest.transports].sort(), ['cloud', 'local']);
+  assert.equal(DEFAULT_CONFIG.GLADYS_PREFER_LOCAL, true);
 });
 
 test('declaring catalog categories requires Gladys >= 4.86.0', () => {

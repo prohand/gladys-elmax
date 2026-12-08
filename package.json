@@ -2,7 +2,7 @@
   "name": "gladys-elmax",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Elmax alarm panels integration for Gladys Assistant (cloud and local API).",
   "type": "module",
   "main": "index.js",
   "scripts": {

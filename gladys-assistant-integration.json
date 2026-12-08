@@ -3,10 +3,10 @@
   "type": "device",
   "name": "Elmax",
   "description": {
-    "en": "Centrales Elmax",
-    "fr": "Intégration Elmax pour Gladys Assistant.",
-    "de": "Elmax-Integration für Gladys Assistant.",
-    "es": "Integración de Elmax para Gladys Assistant."
+    "en": "Arm, disarm and watch your Elmax alarm panels: areas, zones, outputs and covers.",
+    "fr": "Armez, désarmez et surveillez vos centrales Elmax : zones, sorties et volets.",
+    "de": "Elmax-Alarmzentralen scharf/unscharf schalten und überwachen: Bereiche, Zonen, Ausgänge.",
+    "es": "Arme, desarme y vigile sus centrales Elmax: áreas, zonas, salidas y persianas."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-elmax:1.0.0",
@@ -16,164 +16,740 @@
   "transports": ["local", "cloud"],
   "config_schema": [
     {
-      "key": "intro",
+      "key": "cloud",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Elmax cloud account",
+        "fr": "Compte cloud Elmax",
+        "de": "Elmax-Cloud-Konto",
+        "es": "Cuenta en la nube de Elmax"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "The e-mail and password of the Elmax app. The panel PIN reads the panel (factory value 000000). Leave the panel ID empty to use the first online panel; the \"Test the connection\" button lists the panels of the account.",
+        "fr": "L'e-mail et le mot de passe de l'application Elmax. Le code PIN de la centrale permet de la lire (valeur d'usine 000000). Laissez l'identifiant vide pour utiliser la première centrale en ligne ; le bouton « Tester la connexion » liste les centrales du compte.",
+        "de": "E-Mail-Adresse und Passwort der Elmax-App. Die PIN der Zentrale erlaubt das Auslesen (Werkseinstellung 000000). Lassen Sie die Zentralen-ID leer, um die erste Online-Zentrale zu nutzen; die Schaltfläche „Verbindung testen“ listet die Zentralen des Kontos auf.",
+        "es": "El correo electrónico y la contraseña de la aplicación Elmax. El PIN de la central permite leerla (valor de fábrica 000000). Deje vacío el ID de la central para usar la primera central en línea; el botón «Probar la conexión» lista las centrales de la cuenta."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://www.elmaxsrl.it",
+          "label": {
+            "en": "Elmax website",
+            "fr": "Site Elmax",
+            "de": "Elmax-Website",
+            "es": "Sitio web de Elmax"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "username",
+      "type": "string",
+      "label": {
+        "en": "E-mail",
+        "fr": "E-mail",
+        "de": "E-Mail",
+        "es": "Correo electrónico"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "placeholder": {
+        "en": "e.g. me@example.com",
+        "fr": "ex. moi@exemple.fr",
+        "de": "z. B. ich@beispiel.de",
+        "es": "p. ej. yo@ejemplo.es"
+      },
+      "required": false
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "required": false
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "key": "panel_id",
+      "type": "string",
+      "label": {
+        "en": "Panel ID (optional)",
+        "fr": "Identifiant de la centrale (facultatif)",
+        "de": "Zentralen-ID (optional)",
+        "es": "ID de la central (opcional)"
+      },
+      "description": {
+        "en": "Hash of the panel, given by the \"Test the connection\" button. Empty: the first online panel.",
+        "fr": "Hash de la centrale, donné par le bouton « Tester la connexion ». Vide : la première centrale en ligne.",
+        "de": "Hash der Zentrale, angezeigt von „Verbindung testen“. Leer: die erste Online-Zentrale.",
+        "es": "Hash de la central, indicado por «Probar la conexión». Vacío: la primera central en línea."
+      },
+      "required": false
+    },
+    {
+      "key": "panel_pin",
+      "type": "secret",
+      "label": {
+        "en": "Panel PIN",
+        "fr": "Code PIN de la centrale",
+        "de": "PIN der Zentrale",
+        "es": "PIN de la central"
+      },
+      "description": {
+        "en": "Reads the panel through the cloud and logs into its local API. Empty: 000000.",
+        "fr": "Lit la centrale via le cloud et ouvre son API locale. Vide : 000000.",
+        "de": "Liest die Zentrale über die Cloud und meldet sich an ihrer lokalen API an. Leer: 000000.",
+        "es": "Lee la central a través de la nube e inicia sesión en su API local. Vacío: 000000."
+      },
+      "required": false
+    },
+    {
+      "key": "user_code",
+      "type": "secret",
+      "label": {
+        "en": "User code",
+        "fr": "Code utilisateur",
+        "de": "Benutzercode",
+        "es": "Código de usuario"
+      },
+      "description": {
+        "en": "The code typed on the keypad, sent to arm and disarm the areas. Required to disarm.",
+        "fr": "Le code tapé sur le clavier, envoyé pour armer et désarmer les zones d'alarme. Obligatoire pour désarmer.",
+        "de": "Der am Bedienteil eingegebene Code, gesendet zum Scharf- und Unscharfschalten. Zum Unscharfschalten erforderlich.",
+        "es": "El código que se teclea en el teclado, enviado para armar y desarmar las áreas. Necesario para desarmar."
+      },
+      "required": false
+    },
+    {
+      "key": "local",
+      "type": "section",
+      "label": {
+        "en": "Local connection (optional)",
+        "fr": "Connexion locale (facultatif)",
+        "de": "Lokale Verbindung (optional)",
+        "es": "Conexión local (opcional)"
+      },
+      "description": {
+        "en": "Recent Elmax panels (local API v2) answer on the home network: fill in their address to read them without the cloud. The panel certificate is trusted on the first connection, then pinned. With both connections, \"Prefer the local connection\" chooses the first one tried.",
+        "fr": "Les centrales Elmax récentes (API locale v2) répondent sur le réseau de la maison : renseignez leur adresse pour les lire sans le cloud. Le certificat de la centrale est accepté à la première connexion, puis épinglé. Avec les deux connexions, « Préférer la connexion locale » choisit la première essayée.",
+        "de": "Neuere Elmax-Zentralen (lokale API v2) antworten im Heimnetz: Geben Sie ihre Adresse ein, um sie ohne Cloud auszulesen. Das Zertifikat der Zentrale wird bei der ersten Verbindung akzeptiert und dann fixiert. Mit beiden Verbindungen bestimmt „Lokale Verbindung bevorzugen“, welche zuerst versucht wird.",
+        "es": "Las centrales Elmax recientes (API local v2) responden en la red de casa: introduzca su dirección para leerlas sin la nube. El certificado de la central se acepta en la primera conexión y después se fija. Con ambas conexiones, «Preferir la conexión local» elige la primera que se intenta."
+      }
+    },
+    {
+      "key": "local_host",
+      "type": "string",
+      "label": {
+        "en": "Panel address",
+        "fr": "Adresse de la centrale",
+        "de": "Adresse der Zentrale",
+        "es": "Dirección de la central"
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.50",
+        "fr": "ex. 192.168.1.50",
+        "de": "z. B. 192.168.1.50",
+        "es": "p. ej. 192.168.1.50"
+      },
+      "required": false
+    },
+    {
+      "key": "local_port",
+      "type": "number",
+      "label": {
+        "en": "Port",
+        "fr": "Port",
+        "de": "Port",
+        "es": "Puerto"
+      },
       "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "default": 443,
+      "min": 1,
+      "max": 65535
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "key": "local_https",
+      "type": "boolean",
+      "label": {
+        "en": "Use HTTPS",
+        "fr": "Utiliser HTTPS",
+        "de": "HTTPS verwenden",
+        "es": "Usar HTTPS"
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": true
+    },
+    {
+      "key": "refresh_interval",
+      "type": "number",
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
+      "description": {
+        "en": "How often the panel is read, in seconds (10 to 600).",
+        "fr": "Fréquence de lecture de la centrale, en secondes (10 à 600).",
+        "de": "Wie oft die Zentrale gelesen wird, in Sekunden (10 bis 600).",
+        "es": "Frecuencia de lectura de la central, en segundos (10 a 600)."
+      },
+      "required": false,
+      "default": 30,
+      "min": 10,
+      "max": 600
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
+      "timeout_seconds": 60
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "forget_local_certificate",
+      "label": {
+        "en": "Forget the panel certificate",
+        "fr": "Oublier le certificat de la centrale",
+        "de": "Zertifikat der Zentrale vergessen",
+        "es": "Olvidar el certificado de la central"
+      },
+      "timeout_seconds": 60
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "alarm_triggered",
+      "label": {
+        "en": "Elmax alarm triggered",
+        "fr": "Alarme Elmax déclenchée",
+        "de": "Elmax-Alarm ausgelöst",
+        "es": "Alarma Elmax disparada"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The alarm of an area of the panel went off.",
+        "fr": "L'alarme d'une zone de la centrale s'est déclenchée.",
+        "de": "Der Alarm eines Bereichs der Zentrale wurde ausgelöst.",
+        "es": "La alarma de un área de la central se ha disparado."
       },
       "fields": [
         {
-          "key": "device",
+          "key": "area",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Area",
+            "fr": "Zone d'alarme",
+            "de": "Bereich",
+            "es": "Área"
+          },
+          "description": {
+            "en": "Leave empty to act on every area of the panel.",
+            "fr": "Laissez vide pour agir sur toutes les zones d'alarme de la centrale.",
+            "de": "Leer lassen, um alle Bereiche der Zentrale zu steuern.",
+            "es": "Déjelo vacío para actuar sobre todas las áreas de la central."
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "area_name",
+          "type": "string",
+          "label": {
+            "en": "Area name",
+            "fr": "Nom de la zone d'alarme",
+            "de": "Name des Bereichs",
+            "es": "Nombre del área"
+          }
         },
         {
-          "key": "target",
+          "key": "panel_name",
+          "type": "string",
+          "label": {
+            "en": "Panel name",
+            "fr": "Nom de la centrale",
+            "de": "Name der Zentrale",
+            "es": "Nombre de la central"
+          }
+        }
+      ]
+    },
+    {
+      "key": "area_mode_changed",
+      "label": {
+        "en": "Elmax area armed or disarmed",
+        "fr": "Zone d'alarme Elmax armée ou désarmée",
+        "de": "Elmax-Bereich scharf oder unscharf",
+        "es": "Área Elmax armada o desarmada"
+      },
+      "description": {
+        "en": "An area changed arm mode (disarmed, partial or total).",
+        "fr": "Une zone d'alarme a changé de mode (désarmée, partielle ou totale).",
+        "de": "Ein Bereich hat den Modus gewechselt (unscharf, teilweise oder total).",
+        "es": "Un área ha cambiado de modo (desarmada, parcial o total)."
+      },
+      "fields": [
+        {
+          "key": "area",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Area",
+            "fr": "Zone d'alarme",
+            "de": "Bereich",
+            "es": "Área"
+          },
+          "description": {
+            "en": "Leave empty to act on every area of the panel.",
+            "fr": "Laissez vide pour agir sur toutes les zones d'alarme de la centrale.",
+            "de": "Leer lassen, um alle Bereiche der Zentrale zu steuern.",
+            "es": "Déjelo vacío para actuar sobre todas las áreas de la central."
+          }
+        },
+        {
+          "key": "mode",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "New mode",
+            "fr": "Nouveau mode",
+            "de": "Neuer Modus",
+            "es": "Nuevo modo"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "disarmed",
+              "label": {
+                "en": "Disarmed",
+                "fr": "Désarmée",
+                "de": "Unscharf",
+                "es": "Desarmada"
+              }
+            },
+            {
+              "value": "armed_total",
+              "label": {
+                "en": "Total",
+                "fr": "Totale",
+                "de": "Total",
+                "es": "Total"
+              }
+            },
+            {
+              "value": "armed_p1",
+              "label": {
+                "en": "Partial P1",
+                "fr": "Partielle P1",
+                "de": "Teilweise P1",
+                "es": "Parcial P1"
+              }
+            },
+            {
+              "value": "armed_p2",
+              "label": {
+                "en": "Partial P2",
+                "fr": "Partielle P2",
+                "de": "Teilweise P2",
+                "es": "Parcial P2"
+              }
+            },
+            {
+              "value": "armed_p1_p2",
+              "label": {
+                "en": "Partial P1+P2",
+                "fr": "Partielle P1+P2",
+                "de": "Teilweise P1+P2",
+                "es": "Parcial P1+P2"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "mode",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "New mode",
+            "fr": "Nouveau mode",
+            "de": "Neuer Modus",
+            "es": "Nuevo modo"
+          }
+        },
+        {
+          "key": "previous_mode",
+          "type": "string",
+          "label": {
+            "en": "Previous mode",
+            "fr": "Mode précédent",
+            "de": "Vorheriger Modus",
+            "es": "Modo anterior"
+          }
+        },
+        {
+          "key": "area_name",
+          "type": "string",
+          "label": {
+            "en": "Area name",
+            "fr": "Nom de la zone d'alarme",
+            "de": "Name des Bereichs",
+            "es": "Nombre del área"
+          }
+        }
+      ]
+    },
+    {
+      "key": "panel_connection_changed",
+      "label": {
+        "en": "Elmax panel online or offline",
+        "fr": "Centrale Elmax en ligne ou hors ligne",
+        "de": "Elmax-Zentrale online oder offline",
+        "es": "Central Elmax en línea o desconectada"
+      },
+      "description": {
+        "en": "The panel became reachable again, or stopped answering.",
+        "fr": "La centrale est de nouveau joignable, ou ne répond plus.",
+        "de": "Die Zentrale ist wieder erreichbar oder antwortet nicht mehr.",
+        "es": "La central vuelve a estar accesible o ha dejado de responder."
+      },
+      "fields": [
+        {
+          "key": "status",
+          "type": "select",
+          "label": {
+            "en": "Status",
+            "fr": "État",
+            "de": "Status",
+            "es": "Estado"
+          },
+          "options": [
+            {
+              "value": "offline",
+              "label": {
+                "en": "Offline",
+                "fr": "Hors ligne",
+                "de": "Offline",
+                "es": "Desconectada"
+              }
+            },
+            {
+              "value": "online",
+              "label": {
+                "en": "Online",
+                "fr": "En ligne",
+                "de": "Online",
+                "es": "En línea"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "status",
+          "type": "string",
+          "label": {
+            "en": "Status",
+            "fr": "État",
+            "de": "Status",
+            "es": "Estado"
+          }
+        },
+        {
+          "key": "transport",
+          "type": "string",
+          "label": {
+            "en": "Connection",
+            "fr": "Connexion",
+            "de": "Verbindung",
+            "es": "Conexión"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "arm_area",
+      "label": {
+        "en": "Arm an Elmax area",
+        "fr": "Armer une zone d'alarme Elmax",
+        "de": "Elmax-Bereich scharf schalten",
+        "es": "Armar un área Elmax"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Arm one area, or every area, in a mode, with the configured user code.",
+        "fr": "Arme une zone d'alarme, ou toutes, dans un mode, avec le code utilisateur configuré.",
+        "de": "Schaltet einen oder alle Bereiche in einem Modus scharf, mit dem konfigurierten Benutzercode.",
+        "es": "Arma un área, o todas, en un modo, con el código de usuario configurado."
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
-          "key": "device",
+          "key": "area",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Area",
+            "fr": "Zone d'alarme",
+            "de": "Bereich",
+            "es": "Área"
+          },
+          "description": {
+            "en": "Leave empty to act on every area of the panel.",
+            "fr": "Laissez vide pour agir sur toutes les zones d'alarme de la centrale.",
+            "de": "Leer lassen, um alle Bereiche der Zentrale zu steuern.",
+            "es": "Déjelo vacío para actuar sobre todas las áreas de la central."
+          }
+        },
+        {
+          "key": "mode",
+          "type": "select",
+          "label": {
+            "en": "Mode",
+            "fr": "Mode",
+            "de": "Modus",
+            "es": "Modo"
+          },
+          "options": [
+            {
+              "value": "armed_total",
+              "label": {
+                "en": "Total",
+                "fr": "Totale",
+                "de": "Total",
+                "es": "Total"
+              }
+            },
+            {
+              "value": "armed_p1",
+              "label": {
+                "en": "Partial P1",
+                "fr": "Partielle P1",
+                "de": "Teilweise P1",
+                "es": "Parcial P1"
+              }
+            },
+            {
+              "value": "armed_p2",
+              "label": {
+                "en": "Partial P2",
+                "fr": "Partielle P2",
+                "de": "Teilweise P2",
+                "es": "Parcial P2"
+              }
+            },
+            {
+              "value": "armed_p1_p2",
+              "label": {
+                "en": "Partial P1+P2",
+                "fr": "Partielle P1+P2",
+                "de": "Teilweise P1+P2",
+                "es": "Parcial P1+P2"
+              }
+            }
+          ],
+          "default": "armed_total"
+        }
+      ],
+      "outputs": [
+        {
+          "key": "areas",
+          "type": "number",
+          "label": {
+            "en": "Areas armed",
+            "fr": "Zones d'alarme armées",
+            "de": "Scharf geschaltete Bereiche",
+            "es": "Áreas armadas"
+          }
+        },
+        {
+          "key": "mode",
+          "type": "string",
+          "label": {
+            "en": "Mode",
+            "fr": "Mode",
+            "de": "Modus",
+            "es": "Modo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "disarm_area",
+      "label": {
+        "en": "Disarm an Elmax area",
+        "fr": "Désarmer une zone d'alarme Elmax",
+        "de": "Elmax-Bereich unscharf schalten",
+        "es": "Desarmar un área Elmax"
+      },
+      "description": {
+        "en": "Disarm one area, or every area, with the configured user code.",
+        "fr": "Désarme une zone d'alarme, ou toutes, avec le code utilisateur configuré.",
+        "de": "Schaltet einen oder alle Bereiche mit dem konfigurierten Benutzercode unscharf.",
+        "es": "Desarma un área, o todas, con el código de usuario configurado."
+      },
+      "timeout_seconds": 60,
+      "fields": [
+        {
+          "key": "area",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Area",
+            "fr": "Zone d'alarme",
+            "de": "Bereich",
+            "es": "Área"
+          },
+          "description": {
+            "en": "Leave empty to act on every area of the panel.",
+            "fr": "Laissez vide pour agir sur toutes les zones d'alarme de la centrale.",
+            "de": "Leer lassen, um alle Bereiche der Zentrale zu steuern.",
+            "es": "Déjelo vacío para actuar sobre todas las áreas de la central."
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "key": "areas",
+          "type": "number",
+          "label": {
+            "en": "Areas disarmed",
+            "fr": "Zones d'alarme désarmées",
+            "de": "Unscharf geschaltete Bereiche",
+            "es": "Áreas desarmadas"
+          }
+        }
+      ]
+    },
+    {
+      "key": "run_scenario",
+      "label": {
+        "en": "Run an Elmax scenario",
+        "fr": "Lancer un scénario Elmax",
+        "de": "Elmax-Szenario ausführen",
+        "es": "Ejecutar un escenario Elmax"
+      },
+      "description": {
+        "en": "Run a scenario programmed in the panel, by name or number.",
+        "fr": "Lance un scénario programmé dans la centrale, par son nom ou son numéro.",
+        "de": "Führt ein in der Zentrale programmiertes Szenario aus, nach Name oder Nummer.",
+        "es": "Ejecuta un escenario programado en la central, por nombre o número."
+      },
+      "timeout_seconds": 60,
+      "fields": [
+        {
+          "key": "scenario",
+          "type": "string",
+          "label": {
+            "en": "Scenario name or number",
+            "fr": "Nom ou numéro du scénario",
+            "de": "Name oder Nummer des Szenarios",
+            "es": "Nombre o número del escenario"
+          },
+          "placeholder": {
+            "en": "e.g. Night",
+            "fr": "ex. Nuit",
+            "de": "z. B. Nacht",
+            "es": "p. ej. Noche"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "scenario",
+          "type": "string",
+          "label": {
+            "en": "Scenario run",
+            "fr": "Scénario lancé",
+            "de": "Ausgeführtes Szenario",
+            "es": "Escenario ejecutado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh_panel",
+      "label": {
+        "en": "Read the Elmax panel",
+        "fr": "Lire la centrale Elmax",
+        "de": "Elmax-Zentrale lesen",
+        "es": "Leer la central Elmax"
+      },
+      "description": {
+        "en": "Read the panel now and give a summary to the next actions.",
+        "fr": "Lit la centrale maintenant et donne un résumé aux actions suivantes.",
+        "de": "Liest die Zentrale jetzt und gibt den folgenden Aktionen eine Zusammenfassung.",
+        "es": "Lee la central ahora y da un resumen a las acciones siguientes."
+      },
+      "timeout_seconds": 60,
+      "outputs": [
+        {
+          "key": "online",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Panel reachable",
+            "fr": "Centrale joignable",
+            "de": "Zentrale erreichbar",
+            "es": "Central accesible"
+          }
+        },
+        {
+          "key": "triggered",
+          "type": "boolean",
+          "label": {
+            "en": "Alarm triggered",
+            "fr": "Alarme déclenchée",
+            "de": "Alarm ausgelöst",
+            "es": "Alarma disparada"
+          }
+        },
+        {
+          "key": "armed_areas",
+          "type": "number",
+          "label": {
+            "en": "Armed areas",
+            "fr": "Zones d'alarme armées",
+            "de": "Scharfe Bereiche",
+            "es": "Áreas armadas"
+          }
+        },
+        {
+          "key": "open_zones",
+          "type": "number",
+          "label": {
+            "en": "Open zones",
+            "fr": "Zones ouvertes",
+            "de": "Offene Zonen",
+            "es": "Zonas abiertas"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "alarm_panel",
+      "label": {
+        "en": "Elmax alarm",
+        "fr": "Alarme Elmax",
+        "de": "Elmax-Alarm",
+        "es": "Alarma Elmax"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "State of every area, open zones, connection, and arm / disarm / scenario shortcuts.",
+        "fr": "État de chaque zone d'alarme, zones ouvertes, connexion, raccourcis armer / désarmer / scénarios.",
+        "de": "Zustand jedes Bereichs, offene Zonen, Verbindung und Kurzbefehle scharf / unscharf / Szenarien.",
+        "es": "Estado de cada área, zonas abiertas, conexión y atajos armar / desarmar / escenarios."
+      },
+      "icon": "shield",
+      "action_timeout_seconds": 60
     }
   ]
 }
