@@ -8,8 +8,8 @@
     "de": "Elmax-Alarmzentralen scharf/unscharf schalten und überwachen: Bereiche, Zonen, Ausgänge.",
     "es": "Arme, desarme y vigile sus centrales Elmax: áreas, zonas, salidas y persianas."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/prohand/gladys-elmax:1.0.0",
+  "version": "1.1.0",
+  "docker_image": "ghcr.io/prohand/gladys-elmax:1.1.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-elmax/main/cover.png",
   "categories": ["security"],
